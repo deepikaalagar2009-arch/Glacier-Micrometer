@@ -142,6 +142,10 @@
   let rightShelf = { x: 680, w: 160, y: 380 };
   let marbles = [];
   let obstacles = [];
+  let cornices = [];
+  let corniceTimer = 4.5;
+  let tremorTimer = 14;
+  let midBaseY = 400;
   let spawnQueue = 0;
   let spawnTimer = 0;
   let stageSaved = 0;
@@ -215,7 +219,11 @@
     const rightY = Math.max(Math.round(H * 0.28), Math.min(Math.round(H * 0.66), midY + Math.round((Math.random() * 2 - 1) * maxDeltaY)));
 
     midShelf = { x: leftShelf.x + leftShelf.w + gapA, w: midW, y: midY };
+    midBaseY = midY;
     rightShelf = { x: midShelf.x + midShelf.w + gapB, w: Math.max(110, Math.round(W * 0.15)), y: rightY };
+    cornices = [];
+    corniceTimer = 3.8;
+    tremorTimer = Math.max(9, 15 - stage * 0.6);
 
     // Initialize both independent micrometer bridges slightly offset
     lanes[0].len = Math.max(70, Math.min(360, Math.round(gapA * (0.66 + Math.random() * 0.16))));
@@ -596,6 +604,72 @@
     // Animate basic icicle obstacles
     for (const o of obstacles) {
       o.y = o.baseY + Math.sin(time * o.speed + o.phase) * o.amp;
+    }
+
+    // Shifting middle ice platform on stage 2+
+    if (stage >= 2 && (state === STATE.ADJUST || state === STATE.ROLLING)) {
+      const amp = Math.min(26, 10 + (stage - 2) * 4);
+      midShelf.y = midBaseY + Math.sin(time * (0.9 + Math.min(stage * 0.08, 0.8))) * amp;
+    }
+
+    // Periodic falling snow cornices
+    if (state === STATE.ADJUST || state === STATE.ROLLING) {
+      corniceTimer -= dt;
+      if (corniceTimer <= 0) {
+        const lane = Math.random() < 0.5 ? 0 : 1;
+        const xMin = lane === 0 ? leftShelf.x + leftShelf.w + 20 : midShelf.x + midShelf.w + 20;
+        const xMax = lane === 0 ? midShelf.x - 20 : rightShelf.x - 20;
+        if (xMax > xMin) {
+          cornices.push({
+            x: xMin + Math.random() * (xMax - xMin),
+            y: -26,
+            vy: 0,
+            w: 28,
+            h: 18,
+            warn: 1.0,
+          });
+        }
+        corniceTimer = Math.max(2.6, 5.2 - stage * 0.25);
+      }
+
+      // Timed alpine tremor hazard
+      tremorTimer -= dt;
+      if (tremorTimer <= 0) {
+        shake = 10;
+        playTone(90, 0.35, "sawtooth", 0.06, 52);
+        // Slightly nudge bridge alignment on tremor
+        const laneIdx = Math.random() < 0.5 ? 0 : 1;
+        lanes[laneIdx].angleDeg = Math.max(-28, Math.min(28, lanes[laneIdx].angleDeg + (Math.random() < 0.5 ? -1.5 : 1.5)));
+        updateReadouts();
+        addFloat("TREMOR! CHECK ALIGN", W * 0.5, H * 0.24, "#ff9c8f", 18);
+        tremorTimer = Math.max(9, 15 - stage * 0.6);
+      } else if (state === STATE.ADJUST) {
+        statusText.textContent = `CALIBRATE A & B · TREMOR ${Math.ceil(tremorTimer)}s`;
+      }
+    }
+
+    // Update falling snow cornices
+    for (let i = cornices.length - 1; i >= 0; i--) {
+      const c = cornices[i];
+      if (c.warn > 0) {
+        c.warn -= dt;
+        continue;
+      }
+      c.vy += 460 * dt;
+      c.y += c.vy * dt;
+      // Check hit against rolling marbles
+      for (const m of marbles) {
+        if (m.done || m.falling) continue;
+        if (Math.abs(m.x - c.x) < c.w * 0.5 + m.r && Math.abs(m.y - c.y) < c.h * 0.5 + m.r) {
+          m.falling = true;
+          m.vy = 60;
+          deathReason = "Crushed by a falling snow cornice";
+          spawnBurst(m.x, m.y, "#e8f6ff", 16);
+          playFall();
+          shake = 8;
+        }
+      }
+      if (c.y > H + 40) cornices.splice(i, 1);
     }
 
     if (state !== STATE.ROLLING) return;
@@ -1022,6 +1096,28 @@
     ctx.restore();
   }
 
+  function drawCornices() {
+    for (const c of cornices) {
+      if (c.warn > 0) {
+        // Warning marker at top of screen
+        ctx.fillStyle = `rgba(255, 190, 60, ${0.4 + Math.sin(time * 18) * 0.35})`;
+        ctx.beginPath();
+        ctx.moveTo(c.x - 10, 12);
+        ctx.lineTo(c.x + 10, 12);
+        ctx.lineTo(c.x, 28);
+        ctx.closePath();
+        ctx.fill();
+        continue;
+      }
+      ctx.fillStyle = "#e8f6ff";
+      ctx.beginPath();
+      ctx.roundRect(c.x - c.w / 2, c.y - c.h / 2, c.w, c.h, 5);
+      ctx.fill();
+      ctx.fillStyle = "#a7d4f0";
+      ctx.fillRect(c.x - c.w / 2 + 2, c.y + c.h / 2 - 5, c.w - 4, 4);
+    }
+  }
+
   function render() {
     ctx.save();
     if (shake > 0.2) {
@@ -1033,6 +1129,7 @@
     drawShelf(rightShelf, true);
     drawBridge();
     drawObstacles();
+    drawCornices();
     drawShadowHazard();
     drawPlayer();
     drawMarbles();
