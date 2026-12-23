@@ -343,6 +343,139 @@ kbd {
   color: #9ec8e6;
 }
 
+/* Bottom Micrometer Console */
+.micro-console {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 18px;
+  background: rgba(8, 22, 38, 0.84);
+  border: 1px solid rgba(255, 196, 77, 0.38);
+  backdrop-filter: blur(10px);
+  border-radius: 14px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  z-index: 12;
+  max-width: calc(100vw - 24px);
+}
+
+.micro-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 96px;
+}
+
+.micro-group.right {
+  align-items: flex-end;
+  min-width: 112px;
+}
+
+.micro-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #8cc9f0;
+}
+
+.micro-val {
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffd97a;
+  font-variant-numeric: tabular-nums;
+}
+
+.micro-sub {
+  font-family: "Consolas", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #bfeaff;
+}
+
+.micro-nudge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nudge-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(173, 224, 255, 0.32);
+  background: rgba(20, 48, 76, 0.9);
+  color: #e6f6ff;
+  font-family: "Consolas", monospace;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+
+.nudge-btn:hover {
+  background: rgba(34, 78, 120, 0.95);
+}
+
+.nudge-btn:active {
+  transform: scale(0.94);
+}
+
+.action-btn {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: none;
+  background: linear-gradient(135deg, #ff8c24, #ffc444);
+  color: #0b1b2b;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(255, 145, 35, 0.35);
+}
+
+.action-btn:active {
+  transform: scale(0.96);
+}
+
+.stability-track {
+  width: 108px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  border: 1px solid rgba(173, 224, 255, 0.22);
+}
+
+.stability-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #4be3ff, #ffe066);
+  transition: width 0.15s ease, background 0.15s ease;
+}
+
+@media (max-width: 600px) {
+  .micro-console {
+    gap: 10px;
+    padding: 8px 12px;
+    bottom: 10px;
+  }
+  .micro-val {
+    font-size: 15px;
+  }
+  .micro-group, .micro-group.right {
+    min-width: 74px;
+  }
+  .stability-track {
+    width: 72px;
+  }
+}
+
 @media (max-width: 600px) {
   .hud {
     padding: 10px 12px;

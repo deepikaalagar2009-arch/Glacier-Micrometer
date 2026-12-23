@@ -55,14 +55,35 @@
           <span>Micrometer Mayhem</span>
         </h1>
         <p class="subtitle">
-          Hold to extend the telescopic bridge. Release to drop it onto the next ice pillar.<br />
-          Hit the <strong>amber anchor</strong> for sub-millimeter bonuses.
+          Operate the <strong>micrometer mechanism</strong> to dial a narrow bridge span across each crevasse.<br />
+          Fine-tune in millimeters, then <strong>clamp the stabilizer</strong> for a rigid crossing.
         </p>
         <div class="controls-row">
-          <div class="control-pill"><kbd>SPACE</kbd> / <kbd>HOLD</kbd> Extend</div>
-          <div class="control-pill"><kbd>TAP</kbd> Flip while crossing for cores</div>
+          <div class="control-pill"><kbd>HOLD SPACE</kbd> Dial Span</div>
+          <div class="control-pill"><kbd>←</kbd> <kbd>→</kbd> Fine-Tune</div>
+          <div class="control-pill"><kbd>TAP</kbd> Clamp / Flip</div>
         </div>
         <button id="startBtn" class="primary-btn">BEGIN ASCENT</button>
+      </div>
+    </div>
+
+    <!-- Bottom Micrometer Mechanism Console -->
+    <div id="microConsole" class="micro-console hidden">
+      <div class="micro-group">
+        <span class="micro-label">VERNIER SPAN</span>
+        <span id="consoleSpan" class="micro-val">0.0 mm</span>
+      </div>
+      <div class="micro-nudge">
+        <button id="nudgeMinus" class="nudge-btn" title="Decrease span">−1</button>
+        <button id="actionBtn" class="action-btn">HOLD TO DIAL</button>
+        <button id="nudgePlus" class="nudge-btn" title="Increase span">+1</button>
+      </div>
+      <div class="micro-group right">
+        <span class="micro-label">STABILITY</span>
+        <div class="stability-track">
+          <div id="stabilityBar" class="stability-bar"></div>
+        </div>
+        <span id="stabilityVal" class="micro-sub">READY</span>
       </div>
     </div>
 

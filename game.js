@@ -25,6 +25,14 @@
   const finalPerfectsEl = document.getElementById("finalPerfects");
   const finalCoresEl = document.getElementById("finalCores");
 
+  const microConsole = document.getElementById("microConsole");
+  const consoleSpan = document.getElementById("consoleSpan");
+  const stabilityBar = document.getElementById("stabilityBar");
+  const stabilityVal = document.getElementById("stabilityVal");
+  const nudgeMinus = document.getElementById("nudgeMinus");
+  const nudgePlus = document.getElementById("nudgePlus");
+  const actionBtn = document.getElementById("actionBtn");
+
   // ---- Audio (Web Audio API) ----
   let audioCtx = null;
   let muted = false;
@@ -92,6 +100,7 @@
     MENU: "MENU",
     IDLE: "IDLE",
     EXTENDING: "EXTENDING",
+    STABILIZE: "STABILIZE",
     DROPPING: "DROPPING",
     CROSSING: "CROSSING",
     SCROLLING: "SCROLLING",
@@ -122,6 +131,16 @@
     velAngle: 0,
     dropped: false,
     landed: false,
+    stability: 1, // 0..1 rigid clamp quality
+    dialSpin: 0,
+    flex: 0,
+  };
+
+  let clampNeedle = {
+    pos: 0, // -1..1
+    dir: 1,
+    speed: 2.4,
+    zone: 0.34,
   };
 
   let player = {
@@ -291,6 +310,10 @@
 
     updateHUD();
     mmReadout.textContent = "READY";
+    consoleSpan.textContent = "0.0 mm";
+    stabilityBar.style.width = "100%";
+    stabilityVal.textContent = "READY";
+    actionBtn.textContent = "HOLD TO DIAL";
     comboBadge.classList.add("hidden");
   }
 
@@ -301,6 +324,7 @@
     startOverlay.classList.add("hidden");
     gameOverOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
+    microConsole.classList.remove("hidden");
   }
 
   function updateHUD() {
@@ -342,6 +366,46 @@
   }
 
   // ---- Input ----
+  function nudgeSpan(deltaPx) {
+    if (state !== STATE.IDLE && state !== STATE.EXTENDING) return;
+    ensureAudio();
+    const maxLen = H * 0.62;
+    bridge.len = Math.max(0, Math.min(maxLen, bridge.len + deltaPx));
+    bridge.dialSpin += deltaPx * 0.14;
+    const mmVal = (bridge.len * 0.68).toFixed(1);
+    mmReadout.textContent = `${mmVal} mm`;
+    consoleSpan.textContent = `${mmVal} mm`;
+    playRatchet(bridge.len / maxLen);
+  }
+
+  function lockStabilityClamp() {
+    const absPos = Math.abs(clampNeedle.pos);
+    if (absPos <= clampNeedle.zone * 0.45) {
+      bridge.stability = 1.0;
+      stabilityVal.textContent = "RIGID 100%";
+      stabilityBar.style.width = "100%";
+      stabilityBar.style.background = "linear-gradient(90deg, #4be3ff, #ffe066)";
+      playPerfect(true);
+      addFloat("RIGID LOCK!", bridge.x + 28, groundY - 56, "#6ff0ff", 16);
+    } else if (absPos <= clampNeedle.zone) {
+      bridge.stability = 0.82;
+      stabilityVal.textContent = "STABLE 82%";
+      stabilityBar.style.width = "82%";
+      stabilityBar.style.background = "linear-gradient(90deg, #6be39f, #ffd166)";
+      playClack();
+    } else {
+      bridge.stability = Math.max(0.32, 0.72 - (absPos - clampNeedle.zone) * 0.55);
+      const pct = Math.round(bridge.stability * 100);
+      stabilityVal.textContent = `FLEX ${pct}%`;
+      stabilityBar.style.width = `${pct}%`;
+      stabilityBar.style.background = "linear-gradient(90deg, #ff5e3a, #ff9f1c)";
+      playTone(150, 0.14, "sawtooth", 0.06, 95);
+    }
+    state = STATE.DROPPING;
+    bridge.velAngle = 0.6;
+    actionBtn.textContent = "FLIP / CORE";
+  }
+
   function onPressStart(e) {
     if (e && e.target && (e.target.closest("button") || e.target.closest(".icon-btn"))) return;
     ensureAudio();
@@ -349,10 +413,12 @@
     if (state === STATE.IDLE) {
       holding = true;
       state = STATE.EXTENDING;
-      bridge.len = 0;
       bridge.angle = -Math.PI / 2;
       bridge.dropped = false;
       bridge.landed = false;
+      actionBtn.textContent = "RELEASE SPAN";
+    } else if (state === STATE.STABILIZE) {
+      lockStabilityClamp();
     } else if (state === STATE.CROSSING) {
       player.flipped = !player.flipped;
       playFlip();
@@ -362,8 +428,13 @@
   function onPressEnd() {
     if (holding && state === STATE.EXTENDING) {
       holding = false;
-      state = STATE.DROPPING;
-      bridge.velAngle = 0.6;
+      clampNeedle.pos = -1;
+      clampNeedle.dir = 1;
+      clampNeedle.speed = 1.9 + Math.min(score * 0.08, 1.4);
+      clampNeedle.zone = Math.max(0.24, 0.40 - Math.min(score * 0.008, 0.14));
+      state = STATE.STABILIZE;
+      stabilityVal.textContent = "CLAMP NOW!";
+      actionBtn.textContent = "CLAMP LOCK";
     }
   }
 
@@ -375,6 +446,12 @@
         return;
       }
       if (!e.repeat) onPressStart();
+    } else if (e.code === "ArrowLeft" || e.code === "KeyA") {
+      e.preventDefault();
+      nudgeSpan(-4);
+    } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+      e.preventDefault();
+      nudgeSpan(4);
     } else if (e.code === "Enter" && (state === STATE.MENU || state === STATE.GAMEOVER)) {
       startGame();
     }
@@ -384,6 +461,17 @@
     if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
       onPressEnd();
     }
+  });
+
+  nudgeMinus.addEventListener("click", () => nudgeSpan(-4));
+  nudgePlus.addEventListener("click", () => nudgeSpan(4));
+  actionBtn.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    onPressStart();
+  });
+  actionBtn.addEventListener("pointerup", (e) => {
+    e.stopPropagation();
+    onPressEnd();
   });
 
   canvas.addEventListener("pointerdown", onPressStart);
@@ -439,12 +527,19 @@
 
     if (state === STATE.EXTENDING) {
       const speedScale = 1 + Math.min(score * 0.012, 0.45);
-      bridge.len += extendRate * speedScale * dt;
+      const delta = extendRate * speedScale * dt;
+      bridge.len += delta;
+      bridge.dialSpin += delta * 0.12;
       const maxLen = H * 0.62;
       if (bridge.len > maxLen) bridge.len = maxLen;
       const mmVal = (bridge.len * 0.68).toFixed(1);
       mmReadout.textContent = `${mmVal} mm`;
+      consoleSpan.textContent = `${mmVal} mm`;
       playRatchet(bridge.len / maxLen);
+    } else if (state === STATE.STABILIZE) {
+      clampNeedle.pos += clampNeedle.dir * clampNeedle.speed * dt;
+      if (clampNeedle.pos >= 1) { clampNeedle.pos = 1; clampNeedle.dir = -1; }
+      if (clampNeedle.pos <= -1) { clampNeedle.pos = -1; clampNeedle.dir = 1; }
     } else if (state === STATE.DROPPING) {
       bridge.velAngle += 14.5 * dt;
       bridge.angle += bridge.velAngle * dt;
@@ -604,7 +699,15 @@
       velAngle: 0,
       dropped: false,
       landed: false,
+      stability: 1,
+      dialSpin: 0,
+      flex: 0,
     };
+
+    consoleSpan.textContent = "0.0 mm";
+    stabilityBar.style.width = "100%";
+    stabilityVal.textContent = "READY";
+    actionBtn.textContent = "HOLD TO DIAL";
 
     targetCameraX = pillars[0].x - Math.max(36, Math.round(W * 0.14));
     state = STATE.SCROLLING;
@@ -802,28 +905,73 @@
     ctx.translate(bx, by);
     ctx.rotate(bridge.angle);
 
-    // Telescopic bridge beam
-    const grad = ctx.createLinearGradient(0, -4, 0, 4);
+    // Narrow telescopic bridge beam (with slight flex if poorly clamped)
+    const wobble = (state === STATE.CROSSING && bridge.stability < 0.8)
+      ? Math.sin(time * 22) * (1 - bridge.stability) * 6.5
+      : 0;
+    const grad = ctx.createLinearGradient(0, -3.5, 0, 3.5);
     grad.addColorStop(0, "#ffd166");
     grad.addColorStop(0.5, "#ff9f1c");
     grad.addColorStop(1, "#c85a17");
     ctx.fillStyle = grad;
-    ctx.fillRect(0, -4, bridge.len, 8);
+    ctx.beginPath();
+    ctx.moveTo(0, -3.5);
+    ctx.quadraticCurveTo(bridge.len * 0.5, -3.5 + wobble, bridge.len, -3.5);
+    ctx.lineTo(bridge.len, 3.5);
+    ctx.quadraticCurveTo(bridge.len * 0.5, 3.5 + wobble, 0, 3.5);
+    ctx.closePath();
+    ctx.fill();
 
     // Micrometer tick marks along the beam
     ctx.fillStyle = "rgba(12, 26, 40, 0.65)";
     for (let t = 12; t < bridge.len; t += 14) {
-      const h = (t % 28 === 0) ? 5 : 3;
-      ctx.fillRect(t, -4, 1.5, h);
+      const h = (t % 28 === 0) ? 4.5 : 2.8;
+      ctx.fillRect(t, -3.5, 1.5, h);
     }
 
-    // Pivot hinge
-    ctx.fillStyle = "#e6f6ff";
+    // Pivot hinge / micrometer anvil housing
+    ctx.fillStyle = "#b8d7eb";
+    ctx.beginPath();
+    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#162d44";
     ctx.beginPath();
     ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = "#ffd97a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(bridge.dialSpin) * 7, Math.sin(bridge.dialSpin) * 7);
+    ctx.stroke();
 
     ctx.restore();
+
+    // Diegetic Stabilizer Clamp gauge above the anchor during STABILIZE phase
+    if (state === STATE.STABILIZE) {
+      const gx = bx;
+      const gy = by - 58;
+      const gw = 112;
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 22, 38, 0.9)";
+      ctx.strokeStyle = "rgba(173, 224, 255, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(gx - gw / 2, gy - 10, gw, 20, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      const zw = gw * clampNeedle.zone;
+      ctx.fillStyle = "rgba(75, 227, 255, 0.35)";
+      ctx.fillRect(gx - zw / 2, gy - 8, zw, 16);
+      ctx.fillStyle = "rgba(255, 224, 102, 0.75)";
+      ctx.fillRect(gx - 3, gy - 8, 6, 16);
+
+      const nx = gx + clampNeedle.pos * (gw / 2 - 6);
+      ctx.fillStyle = "#ff5e3a";
+      ctx.fillRect(nx - 2, gy - 12, 4, 24);
+      ctx.restore();
+    }
 
     // Live caliper helper while extending
     if (state === STATE.EXTENDING) {
