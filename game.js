@@ -240,7 +240,7 @@
         w: 15, h: 32, y: 0,
       },
     ];
-    spawnQueue = 1;
+    spawnQueue = 3;
     spawnTimer = 0;
     stageSaved = 0;
     stageLost = 0;
@@ -360,11 +360,11 @@
     ensureAudio();
     state = STATE.ROLLING;
     launchBtn.disabled = true;
-    spawnQueue = 1;
+    spawnQueue = 3;
     spawnTimer = 0.05;
     stageSaved = 0;
     stageLost = 0;
-    statusText.textContent = "MARBLE ROLLING...";
+    statusText.textContent = "MARBLES ROLLING...";
   }
 
   function addFloat(text, x, y, color = "#ffd166", size = 18) {
@@ -695,7 +695,7 @@
     // Check round completion
     const allDone = spawnQueue === 0 && marbles.every((m) => m.done);
     if (allDone) {
-      if (stageLost === 0 && stageSaved >= 1) {
+      if (stageLost === 0 && stageSaved >= 3) {
         state = STATE.CLEARED;
         statusText.textContent = "STAGE CLEARED!";
         setTimeout(() => {
