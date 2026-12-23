@@ -120,6 +120,16 @@
     facing: 1,
   };
 
+  // Trailing shadow hazard that retraces the player's path after a 3-second delay
+  let playerHistory = [];
+  const shadowHazard = {
+    active: false,
+    x: 90,
+    facing: 1,
+    stride: 0,
+    grace: 3.5, // seconds after stage start before collision can trigger
+  };
+
   // Two independent crevasse lane bridges (Lane A: left->mid, Lane B: mid->right)
   const lanes = [
     { len: 140, heightOff: 0, angleDeg: 0, knurlLen: 0, knurlHgt: 0, knurlAng: 0 },
@@ -220,6 +230,10 @@
     player.x = leftShelf.x + leftShelf.w * 0.42;
     player.targetX = null;
     player.facing = 1;
+    playerHistory = [{ t: time, x: player.x, facing: 1, stride: 0 }];
+    shadowHazard.active = false;
+    shadowHazard.x = player.x;
+    shadowHazard.grace = 3.6;
 
     marbles = [];
     obstacles = [
@@ -545,6 +559,36 @@
           player.stride += dt * 11;
         } else {
           player.targetX = null;
+        }
+      }
+
+      // Record movement path for the 3-second delayed trailing shadow
+      playerHistory.push({ t: time, x: player.x, facing: player.facing, stride: player.stride });
+      const targetTime = time - 3.0;
+      while (playerHistory.length > 2 && playerHistory[1].t <= targetTime) {
+        playerHistory.shift();
+      }
+      if (playerHistory.length && playerHistory[0].t <= targetTime) {
+        const snap = playerHistory[0];
+        shadowHazard.active = true;
+        shadowHazard.x = snap.x;
+        shadowHazard.facing = snap.facing;
+        shadowHazard.stride = snap.stride;
+      }
+
+      if (shadowHazard.grace > 0) shadowHazard.grace -= dt;
+
+      // Shadow collision check
+      if (state === STATE.ADJUST && shadowHazard.active && shadowHazard.grace <= 0) {
+        if (Math.abs(player.x - shadowHazard.x) < 12) {
+          state = STATE.GAMEOVER;
+          deathReason = "Caught by the trailing shadow hazard";
+          finalStageEl.textContent = String(stage);
+          finalSavedEl.textContent = String(totalSaved);
+          deathReasonEl.textContent = deathReason;
+          gameOverOverlay.classList.remove("hidden");
+          playFall();
+          shake = 8;
         }
       }
     }
@@ -938,6 +982,46 @@
     }
   }
 
+  function drawShadowHazard() {
+    if (state === STATE.MENU || !shadowHazard.active) return;
+    const sx = shadowHazard.x;
+    const sy = leftShelf.y;
+    const pulse = 0.55 + Math.sin(time * 5) * 0.18;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(shadowHazard.facing, 1);
+
+    // Eerie dark aura
+    const aura = ctx.createRadialGradient(0, -18, 2, 0, -18, 26);
+    aura.addColorStop(0, `rgba(18, 10, 42, ${pulse * 0.9})`);
+    aura.addColorStop(0.6, `rgba(92, 42, 160, ${pulse * 0.35})`);
+    aura.addColorStop(1, "rgba(18, 10, 42, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, -18, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Silhouette body
+    ctx.fillStyle = `rgba(10, 6, 28, ${0.78})`;
+    ctx.beginPath();
+    ctx.roundRect(-7, -25, 14, 24, 5);
+    ctx.fill();
+
+    // Silhouette head
+    ctx.beginPath();
+    ctx.arc(1, -30, 5.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing eyes
+    ctx.fillStyle = "#ff5cf4";
+    ctx.beginPath();
+    ctx.arc(3.5, -30.5, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   function render() {
     ctx.save();
     if (shake > 0.2) {
@@ -949,6 +1033,7 @@
     drawShelf(rightShelf, true);
     drawBridge();
     drawObstacles();
+    drawShadowHazard();
     drawPlayer();
     drawMarbles();
     drawSnowAndFX();
