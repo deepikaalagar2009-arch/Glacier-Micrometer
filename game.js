@@ -7,6 +7,9 @@
   const dialConsole = document.getElementById("dialConsole");
   const startOverlay = document.getElementById("startOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
+  const victoryOverlay = document.getElementById("victoryOverlay");
+  const victorySavedEl = document.getElementById("victorySaved");
+  const playAgainBtn = document.getElementById("playAgainBtn");
   const startBtn = document.getElementById("startBtn");
   const retryBtn = document.getElementById("retryBtn");
   const launchBtn = document.getElementById("launchBtn");
@@ -262,14 +265,24 @@
         w: 15, h: 32, y: 0,
       },
     ];
-    spawnQueue = 3;
+    const isFinale = stage >= 5;
+    if (isFinale) {
+      tremorTimer = 8;
+      corniceTimer = 2.2;
+      for (const o of obstacles) {
+        o.speed *= 1.35;
+        o.amp += 8;
+      }
+      addFloat("FINAL LEVEL: SUMMIT GAUNTLET", W * 0.5, H * 0.22, "#ffe066", 22);
+    }
+    spawnQueue = isFinale ? 4 : 3;
     spawnTimer = 0;
     stageSaved = 0;
     stageLost = 0;
 
     state = STATE.ADJUST;
     launchBtn.disabled = false;
-    statusText.textContent = "CALIBRATE LANE A & LANE B";
+    statusText.textContent = isFinale ? "SUMMIT GAUNTLET · STAGE 5" : "CALIBRATE LANE A & LANE B";
     updateReadouts();
     updateHUD();
   }
@@ -281,6 +294,7 @@
     floats = [];
     startOverlay.classList.add("hidden");
     gameOverOverlay.classList.add("hidden");
+    victoryOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
     dialConsole.classList.remove("hidden");
     setupStage(1);
@@ -382,7 +396,7 @@
     ensureAudio();
     state = STATE.ROLLING;
     launchBtn.disabled = true;
-    spawnQueue = 3;
+    spawnQueue = stage >= 5 ? 4 : 3;
     spawnTimer = 0.05;
     stageSaved = 0;
     stageLost = 0;
@@ -513,6 +527,7 @@
   launchBtn.addEventListener("click", releaseMarbles);
   startBtn.addEventListener("click", startGame);
   retryBtn.addEventListener("click", startGame);
+  playAgainBtn.addEventListener("click", startGame);
   muteBtn.addEventListener("click", () => {
     muted = !muted;
     muteIcon.textContent = muted ? "🔇" : "🔊";
@@ -811,14 +826,25 @@
     }
 
     // Check round completion
+    const needed = stage >= 5 ? 4 : 3;
     const allDone = spawnQueue === 0 && marbles.every((m) => m.done);
     if (allDone) {
-      if (stageLost === 0 && stageSaved >= 3) {
-        state = STATE.CLEARED;
-        statusText.textContent = "STAGE CLEARED!";
-        setTimeout(() => {
-          if (state === STATE.CLEARED) setupStage(stage + 1);
-        }, 900);
+      if (stageLost === 0 && stageSaved >= needed) {
+        if (stage >= 5) {
+          state = STATE.CLEARED;
+          statusText.textContent = "SUMMIT CONQUERED!";
+          victorySavedEl.textContent = String(totalSaved);
+          playChime();
+          setTimeout(() => {
+            victoryOverlay.classList.remove("hidden");
+          }, 600);
+        } else {
+          state = STATE.CLEARED;
+          statusText.textContent = "STAGE CLEARED!";
+          setTimeout(() => {
+            if (state === STATE.CLEARED) setupStage(stage + 1);
+          }, 900);
+        }
       } else {
         state = STATE.GAMEOVER;
         deathReasonEl.textContent = deathReason;
@@ -832,10 +858,17 @@
   // ---- Render ----
   function drawSky() {
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, "#0b1f38");
-    grad.addColorStop(0.42, "#19436c");
-    grad.addColorStop(0.76, "#3a7ea8");
-    grad.addColorStop(1, "#0b2236");
+    if (stage >= 5) {
+      grad.addColorStop(0, "#120c2c");
+      grad.addColorStop(0.42, "#243b6b");
+      grad.addColorStop(0.76, "#2b7a78");
+      grad.addColorStop(1, "#0b2236");
+    } else {
+      grad.addColorStop(0, "#0b1f38");
+      grad.addColorStop(0.42, "#19436c");
+      grad.addColorStop(0.76, "#3a7ea8");
+      grad.addColorStop(1, "#0b2236");
+    }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 

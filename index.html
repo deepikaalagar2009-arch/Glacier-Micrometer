@@ -158,6 +158,28 @@
         <div class="retry-hint">Press <kbd>SPACE</kbd> or <kbd>ENTER</kbd></div>
       </div>
     </div>
+
+    <!-- Victory Overlay (Final Level Cleared) -->
+    <div id="victoryOverlay" class="overlay hidden">
+      <div class="title-panel">
+        <div class="kicker">SUMMIT CONQUERED</div>
+        <h2 class="gameover-title">Gauntlet Complete!</h2>
+        <div class="subtitle">
+          All marbles crossed the dual micrometer bridges through the Summit Gauntlet.
+        </div>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span class="stat-label">FINAL STAGE</span>
+            <span class="summary-val">5 / 5</span>
+          </div>
+          <div class="summary-item">
+            <span class="stat-label">MARBLES SAVED</span>
+            <span id="victorySaved" class="summary-val">0</span>
+          </div>
+        </div>
+        <button id="playAgainBtn" class="primary-btn">PLAY AGAIN</button>
+      </div>
+    </div>
   </div>
 
   <script src="game.js"></script>
