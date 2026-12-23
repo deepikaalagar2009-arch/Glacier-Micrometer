@@ -57,6 +57,7 @@
         <div class="dial-header">
           <span class="dial-key">1</span>
           <span class="dial-title">LENGTH</span>
+          <span id="lenDot" class="cal-dot" title="Calibration status"></span>
           <span id="lenVal" class="dial-readout">120.0 mm</span>
         </div>
         <div class="thimble-row">
@@ -67,6 +68,7 @@
           </div>
           <button class="nudge-btn" data-dial="length" data-dir="1">+</button>
         </div>
+        <div class="vernier-scale"></div>
       </div>
 
       <!-- Height Dial -->
@@ -74,6 +76,7 @@
         <div class="dial-header">
           <span class="dial-key">2</span>
           <span class="dial-title">HEIGHT</span>
+          <span id="hgtDot" class="cal-dot" title="Calibration status"></span>
           <span id="hgtVal" class="dial-readout">0.0 mm</span>
         </div>
         <div class="thimble-row">
@@ -84,6 +87,7 @@
           </div>
           <button class="nudge-btn" data-dial="height" data-dir="1">+</button>
         </div>
+        <div class="vernier-scale"></div>
       </div>
 
       <!-- Alignment Dial -->
@@ -91,6 +95,7 @@
         <div class="dial-header">
           <span class="dial-key">3</span>
           <span class="dial-title">ALIGN</span>
+          <span id="angDot" class="cal-dot" title="Calibration status"></span>
           <span id="angVal" class="dial-readout">0.0°</span>
         </div>
         <div class="thimble-row">
@@ -101,6 +106,7 @@
           </div>
           <button class="nudge-btn" data-dial="angle" data-dir="1">+</button>
         </div>
+        <div class="vernier-scale"></div>
       </div>
 
       <button id="fineBtn" class="mini-toggle" title="Toggle fine calibration (Shift / F)">

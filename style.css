@@ -232,6 +232,33 @@ html, body {
   color: #bfe4fa;
 }
 
+.cal-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff6b6b;
+  box-shadow: 0 0 6px rgba(255, 107, 107, 0.7);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cal-dot.ok {
+  background: #4bffa5;
+  box-shadow: 0 0 8px rgba(75, 255, 165, 0.85);
+}
+
+.vernier-scale {
+  height: 6px;
+  border-radius: 2px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(200, 232, 255, 0.48) 0px,
+    rgba(200, 232, 255, 0.48) 1px,
+    transparent 1px,
+    transparent 8px
+  );
+  border-top: 1px solid rgba(173, 224, 255, 0.28);
+}
+
 .dial-readout {
   margin-left: auto;
   font-family: "Consolas", monospace;

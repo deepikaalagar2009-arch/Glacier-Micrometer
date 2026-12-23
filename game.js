@@ -33,6 +33,9 @@
   const lenKnurl = document.getElementById("lenKnurl");
   const hgtKnurl = document.getElementById("hgtKnurl");
   const angKnurl = document.getElementById("angKnurl");
+  const lenDot = document.getElementById("lenDot");
+  const hgtDot = document.getElementById("hgtDot");
+  const angDot = document.getElementById("angDot");
 
   const deathReasonEl = document.getElementById("deathReason");
   const finalStageEl = document.getElementById("finalStage");
@@ -325,6 +328,17 @@
     lenKnurl.style.backgroundPosition = `${b.knurlLen}px 0px`;
     hgtKnurl.style.backgroundPosition = `${b.knurlHgt}px 0px`;
     angKnurl.style.backgroundPosition = `${b.knurlAng}px 0px`;
+
+    // Live calibration tolerance indicators for the active lane
+    const ep = getLaneEndpoints(activeLane);
+    const fromShelf = activeLane === 0 ? leftShelf : midShelf;
+    const toShelf = activeLane === 0 ? midShelf : rightShelf;
+    const lenOk = ep.endX >= toShelf.x - 10 && ep.endX <= toShelf.x + toShelf.w;
+    const hgtOk = Math.abs(ep.startY - fromShelf.y) <= 18;
+    const angOk = Math.abs(ep.endY - toShelf.y) <= 18;
+    if (lenDot) lenDot.classList.toggle("ok", lenOk);
+    if (hgtDot) hgtDot.classList.toggle("ok", hgtOk);
+    if (angDot) angDot.classList.toggle("ok", angOk);
   }
 
   function setActiveDial(name) {
