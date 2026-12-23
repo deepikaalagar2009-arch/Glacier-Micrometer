@@ -131,6 +131,7 @@
   let leftShelf = { x: 0, w: 180, y: 420 };
   let rightShelf = { x: 520, w: 200, y: 400 };
   let marbles = [];
+  let obstacles = [];
   let spawnQueue = 0;
   let spawnTimer = 0;
   let stageSaved = 0;
@@ -219,7 +220,23 @@
     player.facing = 1;
 
     marbles = [];
-    spawnQueue = 3;
+    obstacles = [];
+    // Basic oscillating icicle obstacles suspended above the crevasse
+    const obsCount = stage >= 4 ? 2 : 1;
+    for (let i = 0; i < obsCount; i++) {
+      const frac = obsCount === 1 ? 0.5 : (i === 0 ? 0.36 : 0.66);
+      obstacles.push({
+        x: leftShelf.x + leftShelf.w + gap * frac,
+        baseY: Math.min(leftShelf.y, rightShelf.y) - 52,
+        amp: 38 + Math.min(stage * 4, 22),
+        speed: 1.8 + Math.min(stage * 0.2, 1.4),
+        phase: i * Math.PI + Math.random() * 1.5,
+        w: 16,
+        h: 34,
+        y: 0,
+      });
+    }
+    spawnQueue = 1;
     spawnTimer = 0;
     stageSaved = 0;
     stageLost = 0;
@@ -326,11 +343,11 @@
     ensureAudio();
     state = STATE.ROLLING;
     launchBtn.disabled = true;
-    spawnQueue = 3;
+    spawnQueue = 1;
     spawnTimer = 0.05;
     stageSaved = 0;
     stageLost = 0;
-    statusText.textContent = "MARBLES ROLLING...";
+    statusText.textContent = "MARBLE ROLLING...";
   }
 
   function addFloat(text, x, y, color = "#ffd166", size = 18) {
@@ -510,6 +527,11 @@
       }
     }
 
+    // Animate basic icicle obstacles
+    for (const o of obstacles) {
+      o.y = o.baseY + Math.sin(time * o.speed + o.phase) * o.amp;
+    }
+
     if (state !== STATE.ROLLING) return;
 
     // Spawn queued marbles
@@ -600,6 +622,26 @@
         continue;
       }
 
+      // Check collision with hanging icicle obstacles
+      if (m.onBridge) {
+        for (const o of obstacles) {
+          const hitX = Math.abs(m.x - o.x) < (o.w * 0.5 + m.r - 2);
+          const hitY = m.y + m.r > o.y && m.y - m.r < o.y + o.h;
+          if (hitX && hitY) {
+            m.onBridge = false;
+            m.falling = true;
+            m.vx *= 0.2;
+            m.vy = -80;
+            deathReason = "Struck by a hanging icicle obstacle";
+            spawnBurst(m.x, m.y, "#9be8ff", 16);
+            playFall();
+            shake = 7;
+            break;
+          }
+        }
+        if (m.falling) continue;
+      }
+
       // 3. On right target shelf heading to catch cup
       m.x += Math.max(115, m.vx) * dt;
       m.y = rightShelf.y - m.r;
@@ -621,7 +663,7 @@
     // Check round completion
     const allDone = spawnQueue === 0 && marbles.every((m) => m.done);
     if (allDone) {
-      if (stageLost === 0 && stageSaved >= 3) {
+      if (stageLost === 0 && stageSaved >= 1) {
         state = STATE.CLEARED;
         statusText.textContent = "STAGE CLEARED!";
         setTimeout(() => {
@@ -825,6 +867,34 @@
     ctx.restore();
   }
 
+  function drawObstacles() {
+    for (const o of obstacles) {
+      const x = o.x;
+      const y = o.y || o.baseY;
+
+      // Ice tether line
+      ctx.strokeStyle = "rgba(180, 232, 255, 0.3)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+
+      // Icicle spike
+      const ig = ctx.createLinearGradient(x - o.w / 2, y, x + o.w / 2, y + o.h);
+      ig.addColorStop(0, "#d8f6ff");
+      ig.addColorStop(0.6, "#63c8f2");
+      ig.addColorStop(1, "#1e6fa0");
+      ctx.fillStyle = ig;
+      ctx.beginPath();
+      ctx.moveTo(x - o.w / 2, y);
+      ctx.lineTo(x + o.w / 2, y);
+      ctx.lineTo(x, y + o.h);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
   function render() {
     ctx.save();
     if (shake > 0.2) {
@@ -834,6 +904,7 @@
     drawShelf(leftShelf, false);
     drawShelf(rightShelf, true);
     drawBridge();
+    drawObstacles();
     drawPlayer();
     drawMarbles();
     drawSnowAndFX();
