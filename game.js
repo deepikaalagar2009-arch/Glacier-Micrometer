@@ -10,6 +10,8 @@
   const startBtn = document.getElementById("startBtn");
   const retryBtn = document.getElementById("retryBtn");
   const launchBtn = document.getElementById("launchBtn");
+  const laneABtn = document.getElementById("laneABtn");
+  const laneBBtn = document.getElementById("laneBBtn");
   const fineBtn = document.getElementById("fineBtn");
   const fineText = document.getElementById("fineText");
   const calBtn = document.getElementById("calBtn");
@@ -104,6 +106,7 @@
   let totalSaved = 0;
   let best = Number(localStorage.getItem("crevasse_marble_best") || 0);
   let activeDial = "length";
+  let activeLane = 0; // 0 = Lane A, 1 = Lane B
   let fineMode = false;
   let shiftHeld = false;
   const keys = { left: false, right: false };
@@ -117,19 +120,16 @@
     facing: 1,
   };
 
-  // Bridge parameters controlled by screw-thimble dials
-  const bridge = {
-    len: 140,      // px (range 70..420)
-    heightOff: 0,  // px relative to launch shelf (-110..110)
-    angleDeg: 0,   // degrees (-24..24)
-    knurlLen: 0,
-    knurlHgt: 0,
-    knurlAng: 0,
-  };
+  // Two independent crevasse lane bridges (Lane A: left->mid, Lane B: mid->right)
+  const lanes = [
+    { len: 140, heightOff: 0, angleDeg: 0, knurlLen: 0, knurlHgt: 0, knurlAng: 0 },
+    { len: 140, heightOff: 0, angleDeg: 0, knurlLen: 0, knurlHgt: 0, knurlAng: 0 },
+  ];
 
-  // Current crevasse geometry
-  let leftShelf = { x: 0, w: 180, y: 420 };
-  let rightShelf = { x: 520, w: 200, y: 400 };
+  // Current two-lane crevasse geometry
+  let leftShelf = { x: 0, w: 140, y: 420 };
+  let midShelf = { x: 380, w: 110, y: 400 };
+  let rightShelf = { x: 680, w: 160, y: 380 };
   let marbles = [];
   let obstacles = [];
   let spawnQueue = 0;
@@ -183,9 +183,8 @@
   }
 
   function layoutShelvesForResize() {
-    const baseLeftW = Math.max(110, Math.min(200, W * 0.18));
-    leftShelf.x = Math.round(Math.max(24, W * 0.08));
-    leftShelf.w = baseLeftW;
+    leftShelf.x = Math.round(Math.max(18, W * 0.05));
+    leftShelf.w = Math.max(96, Math.min(150, W * 0.13));
   }
 
   function setupStage(stageNum) {
@@ -196,46 +195,51 @@
     leftShelf.y = baseY;
 
     const diff = Math.min((stage - 1) / 8, 1);
-    const maxGap = Math.min(W * 0.48, 220 + diff * 180);
-    const minGap = Math.min(maxGap - 30, 145 + diff * 60);
-    const gap = Math.round(minGap + Math.random() * Math.max(20, maxGap - minGap));
+    const totalAvail = Math.max(380, W - leftShelf.x - leftShelf.w - 150);
+    const gapA = Math.round(Math.max(115, Math.min(260, totalAvail * (0.28 + Math.random() * 0.08))));
+    const midW = Math.max(82, Math.round(Math.min(125, totalAvail * 0.18)));
+    const gapB = Math.round(Math.max(115, Math.min(260, totalAvail * (0.28 + Math.random() * 0.08))));
 
-    // Target pillar height offset
-    const maxDeltaY = 48 + diff * 52;
-    const deltaY = Math.round((Math.random() * 2 - 1) * maxDeltaY);
+    const maxDeltaY = 36 + diff * 42;
+    const midY = Math.max(Math.round(H * 0.3), Math.min(Math.round(H * 0.66), baseY + Math.round((Math.random() * 2 - 1) * maxDeltaY)));
+    const rightY = Math.max(Math.round(H * 0.28), Math.min(Math.round(H * 0.66), midY + Math.round((Math.random() * 2 - 1) * maxDeltaY)));
 
-    rightShelf = {
-      x: leftShelf.x + leftShelf.w + gap,
-      w: Math.max(120, Math.round(W * 0.19)),
-      y: Math.max(Math.round(H * 0.28), Math.min(Math.round(H * 0.68), baseY + deltaY)),
-    };
+    midShelf = { x: leftShelf.x + leftShelf.w + gapA, w: midW, y: midY };
+    rightShelf = { x: midShelf.x + midShelf.w + gapB, w: Math.max(110, Math.round(W * 0.15)), y: rightY };
 
-    // Start bridge slightly off so player must rotate the screw-thimble dials
-    bridge.len = Math.max(80, Math.min(420, Math.round(gap * (0.62 + Math.random() * 0.18))));
-    bridge.heightOff = Math.round((Math.random() * 2 - 1) * 42);
-    bridge.angleDeg = Math.round((Math.random() * 2 - 1) * 10);
+    // Initialize both independent micrometer bridges slightly offset
+    lanes[0].len = Math.max(70, Math.min(360, Math.round(gapA * (0.66 + Math.random() * 0.16))));
+    lanes[0].heightOff = Math.round((Math.random() * 2 - 1) * 32);
+    lanes[0].angleDeg = Math.round((Math.random() * 2 - 1) * 8);
 
+    lanes[1].len = Math.max(70, Math.min(360, Math.round(gapB * (0.66 + Math.random() * 0.16))));
+    lanes[1].heightOff = Math.round((Math.random() * 2 - 1) * 32);
+    lanes[1].angleDeg = Math.round((Math.random() * 2 - 1) * 8);
+
+    setActiveLane(0);
     player.x = leftShelf.x + leftShelf.w * 0.42;
     player.targetX = null;
     player.facing = 1;
 
     marbles = [];
-    obstacles = [];
-    // Basic oscillating icicle obstacles suspended above the crevasse
-    const obsCount = stage >= 4 ? 2 : 1;
-    for (let i = 0; i < obsCount; i++) {
-      const frac = obsCount === 1 ? 0.5 : (i === 0 ? 0.36 : 0.66);
-      obstacles.push({
-        x: leftShelf.x + leftShelf.w + gap * frac,
-        baseY: Math.min(leftShelf.y, rightShelf.y) - 52,
-        amp: 38 + Math.min(stage * 4, 22),
-        speed: 1.8 + Math.min(stage * 0.2, 1.4),
-        phase: i * Math.PI + Math.random() * 1.5,
-        w: 16,
-        h: 34,
-        y: 0,
-      });
-    }
+    obstacles = [
+      {
+        x: leftShelf.x + leftShelf.w + gapA * 0.5,
+        baseY: Math.min(leftShelf.y, midShelf.y) - 52,
+        amp: 34 + Math.min(stage * 3, 20),
+        speed: 1.7 + Math.min(stage * 0.18, 1.3),
+        phase: Math.random() * Math.PI * 2,
+        w: 15, h: 32, y: 0,
+      },
+      {
+        x: midShelf.x + midShelf.w + gapB * 0.5,
+        baseY: Math.min(midShelf.y, rightShelf.y) - 52,
+        amp: 34 + Math.min(stage * 3, 20),
+        speed: 1.9 + Math.min(stage * 0.18, 1.3),
+        phase: Math.PI + Math.random() * Math.PI,
+        w: 15, h: 32, y: 0,
+      },
+    ];
     spawnQueue = 1;
     spawnTimer = 0;
     stageSaved = 0;
@@ -243,7 +247,7 @@
 
     state = STATE.ADJUST;
     launchBtn.disabled = false;
-    statusText.textContent = "ADJUST THIMBLE DIALS";
+    statusText.textContent = "CALIBRATE LANE A & LANE B";
     updateReadouts();
     updateHUD();
   }
@@ -267,16 +271,24 @@
     altVal.textContent = `${(2400 + (stage - 1) * 120).toLocaleString()}m`;
   }
 
-  function updateReadouts() {
-    lenVal.textContent = `${(bridge.len * 0.68).toFixed(1)} mm`;
-    const signH = bridge.heightOff >= 0 ? "+" : "";
-    hgtVal.textContent = `${signH}${(-bridge.heightOff * 0.5).toFixed(1)} mm`;
-    const signA = bridge.angleDeg >= 0 ? "+" : "";
-    angVal.textContent = `${signA}${bridge.angleDeg.toFixed(1)}°`;
+  function setActiveLane(idx) {
+    activeLane = idx;
+    laneABtn.classList.toggle("active", idx === 0);
+    laneBBtn.classList.toggle("active", idx === 1);
+    updateReadouts();
+  }
 
-    lenKnurl.style.backgroundPosition = `${bridge.knurlLen}px 0px`;
-    hgtKnurl.style.backgroundPosition = `${bridge.knurlHgt}px 0px`;
-    angKnurl.style.backgroundPosition = `${bridge.knurlAng}px 0px`;
+  function updateReadouts() {
+    const b = lanes[activeLane];
+    lenVal.textContent = `${(b.len * 0.68).toFixed(1)} mm`;
+    const signH = b.heightOff >= 0 ? "+" : "";
+    hgtVal.textContent = `${signH}${(-b.heightOff * 0.5).toFixed(1)} mm`;
+    const signA = b.angleDeg >= 0 ? "+" : "";
+    angVal.textContent = `${signA}${b.angleDeg.toFixed(1)}°`;
+
+    lenKnurl.style.backgroundPosition = `${b.knurlLen}px 0px`;
+    hgtKnurl.style.backgroundPosition = `${b.knurlHgt}px 0px`;
+    angKnurl.style.backgroundPosition = `${b.knurlAng}px 0px`;
   }
 
   function setActiveDial(name) {
@@ -291,18 +303,19 @@
     ensureAudio();
     setActiveDial(name);
 
+    const b = lanes[activeLane];
     const precision = (fineMode || shiftHeld) ? 0.25 : 1;
     const amt = amount * precision;
 
     if (name === "length") {
-      bridge.len = Math.max(70, Math.min(480, bridge.len + amt * 6));
-      bridge.knurlLen += amt * 9;
+      b.len = Math.max(60, Math.min(420, b.len + amt * 6));
+      b.knurlLen += amt * 9;
     } else if (name === "height") {
-      bridge.heightOff = Math.max(-130, Math.min(130, bridge.heightOff - amt * 4));
-      bridge.knurlHgt += amt * 9;
+      b.heightOff = Math.max(-120, Math.min(120, b.heightOff - amt * 4));
+      b.knurlHgt += amt * 9;
     } else if (name === "angle") {
-      bridge.angleDeg = Math.max(-28, Math.min(28, bridge.angleDeg + amt * 1));
-      bridge.knurlAng += amt * 10;
+      b.angleDeg = Math.max(-28, Math.min(28, b.angleDeg + amt * 1));
+      b.knurlAng += amt * 10;
     }
     playTick();
     updateReadouts();
@@ -322,20 +335,24 @@
   function recalibrateBridge() {
     if (state !== STATE.ADJUST) return;
     ensureAudio();
-    bridge.heightOff = 0;
-    bridge.angleDeg = 0;
+    const b = lanes[activeLane];
+    b.heightOff = 0;
+    b.angleDeg = 0;
     playTick();
     updateReadouts();
-    addFloat("CALIBRATED", leftShelf.x + leftShelf.w, leftShelf.y - 34, "#4be3ff", 14);
+    const s = activeLane === 0 ? leftShelf : midShelf;
+    addFloat(`LANE ${activeLane === 0 ? "A" : "B"} ZEROED`, s.x + s.w, s.y - 34, "#4be3ff", 14);
   }
 
-  function getBridgeEndpoints() {
-    const startX = leftShelf.x + leftShelf.w;
-    const startY = leftShelf.y + bridge.heightOff;
-    const rad = (bridge.angleDeg * Math.PI) / 180;
-    const endX = startX + Math.cos(rad) * bridge.len;
-    const endY = startY + Math.sin(rad) * bridge.len;
-    return { startX, startY, endX, endY, rad };
+  function getLaneEndpoints(idx) {
+    const s = idx === 0 ? leftShelf : midShelf;
+    const b = lanes[idx];
+    const startX = s.x + s.w;
+    const startY = s.y + b.heightOff;
+    const rad = (b.angleDeg * Math.PI) / 180;
+    const endX = startX + Math.cos(rad) * b.len;
+    const endY = startY + Math.sin(rad) * b.len;
+    return { startX, startY, endX, endY, rad, len: b.len };
   }
 
   function releaseMarbles() {
@@ -413,7 +430,10 @@
   }
 
   window.addEventListener("keydown", (e) => {
-    if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+    if (e.code === "Tab") {
+      e.preventDefault();
+      setActiveLane(activeLane === 0 ? 1 : 0);
+    } else if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
       shiftHeld = true;
       updateFineUI();
     } else if (e.code === "KeyF" && !e.repeat) {
@@ -464,6 +484,8 @@
     }
   });
 
+  laneABtn.addEventListener("click", () => setActiveLane(0));
+  laneBBtn.addEventListener("click", () => setActiveLane(1));
   fineBtn.addEventListener("click", toggleFineMode);
   calBtn.addEventListener("click", recalibrateBridge);
   launchBtn.addEventListener("click", releaseMarbles);
@@ -554,7 +576,8 @@
       }
     }
 
-    const { startX, startY, endX, endY, rad } = getBridgeEndpoints();
+    const epA = getLaneEndpoints(0);
+    const epB = getLaneEndpoints(1);
     const cupX = rightShelf.x + rightShelf.w * 0.58;
 
     for (const m of marbles) {
@@ -573,62 +596,12 @@
         continue;
       }
 
-      // 1. On left launch shelf
-      if (m.x <= leftShelf.x + leftShelf.w + 2 && !m.onBridge) {
-        m.x += m.vx * dt;
-        m.y = leftShelf.y - m.r;
-        if (m.x >= leftShelf.x + leftShelf.w) {
-          // Check height alignment with bridge start
-          const stepH = Math.abs(startY - leftShelf.y);
-          if (stepH > 18) {
-            m.falling = true;
-            m.vx *= 0.45;
-            m.vy = -40;
-            deathReason = startY > leftShelf.y ? "Bridge set too low at launch" : "Bridge set too high at launch";
-          } else {
-            m.onBridge = true;
-          }
-        }
-        continue;
-      }
-
-      // 2. Rolling along the angled micrometer bridge
-      if (m.onBridge && m.x <= endX) {
-        const t = Math.max(0, Math.min(1, (m.x - startX) / Math.max(1, endX - startX)));
-        const surfaceY = startY + (endY - startY) * t;
-        // Gravity slope acceleration
-        m.vx += Math.sin(rad) * 320 * dt;
-        m.vx = Math.max(55, Math.min(340, m.vx));
-        m.x += m.vx * dt;
-        m.y = surfaceY - m.r;
-
-        if (m.x >= endX) {
-          // Check landing onto right shelf
-          const hitsShelfX = endX >= rightShelf.x - 10 && endX <= rightShelf.x + rightShelf.w;
-          const stepEnd = Math.abs(endY - rightShelf.y);
-          if (!hitsShelfX) {
-            m.onBridge = false;
-            m.falling = true;
-            deathReason = endX < rightShelf.x ? "Bridge too short for the crevasse" : "Bridge overshot the far ledge";
-          } else if (stepEnd > 18) {
-            m.onBridge = false;
-            m.falling = true;
-            m.vy = -65;
-            deathReason = endY < rightShelf.y ? "Bridge end too high above ledge" : "Bridge end dropped below ledge";
-          } else {
-            m.onBridge = false;
-          }
-        }
-        continue;
-      }
-
-      // Check collision with hanging icicle obstacles
-      if (m.onBridge) {
+      // Check hanging icicle collision while on either bridge
+      if (m.zone === "bridgeA" || m.zone === "bridgeB") {
         for (const o of obstacles) {
           const hitX = Math.abs(m.x - o.x) < (o.w * 0.5 + m.r - 2);
           const hitY = m.y + m.r > o.y && m.y - m.r < o.y + o.h;
           if (hitX && hitY) {
-            m.onBridge = false;
             m.falling = true;
             m.vx *= 0.2;
             m.vy = -80;
@@ -642,21 +615,80 @@
         if (m.falling) continue;
       }
 
-      // 3. On right target shelf heading to catch cup
-      m.x += Math.max(115, m.vx) * dt;
-      m.y = rightShelf.y - m.r;
-      if (m.x >= cupX) {
-        m.done = true;
-        stageSaved += 1;
-        totalSaved += 1;
-        if (totalSaved > best) {
-          best = totalSaved;
-          localStorage.setItem("crevasse_marble_best", String(best));
+      if (!m.zone) m.zone = "left";
+
+      if (m.zone === "left") {
+        m.x += m.vx * dt;
+        m.y = leftShelf.y - m.r;
+        if (m.x >= leftShelf.x + leftShelf.w) {
+          if (Math.abs(epA.startY - leftShelf.y) > 18) {
+            m.falling = true;
+            m.vx *= 0.45;
+            m.vy = -40;
+            deathReason = "Lane A misaligned at launch ledge";
+          } else {
+            m.zone = "bridgeA";
+          }
         }
-        playChime();
-        spawnBurst(cupX, rightShelf.y - 16, "#ffe066", 14);
-        addFloat("SAVED!", cupX, rightShelf.y - 44, "#6ff0ff", 17);
-        updateHUD();
+      } else if (m.zone === "bridgeA") {
+        const t = Math.max(0, Math.min(1, (m.x - epA.startX) / Math.max(1, epA.endX - epA.startX)));
+        m.vx = Math.max(60, Math.min(340, m.vx + Math.sin(epA.rad) * 300 * dt));
+        m.x += m.vx * dt;
+        m.y = epA.startY + (epA.endY - epA.startY) * t - m.r;
+        if (m.x >= epA.endX) {
+          const hitsMid = epA.endX >= midShelf.x - 10 && epA.endX <= midShelf.x + midShelf.w;
+          if (!hitsMid || Math.abs(epA.endY - midShelf.y) > 18) {
+            m.falling = true;
+            m.vy = -55;
+            deathReason = !hitsMid ? "Lane A length missed middle pillar" : "Lane A height missed middle pillar";
+          } else {
+            m.zone = "mid";
+          }
+        }
+      } else if (m.zone === "mid") {
+        m.x += Math.max(115, m.vx) * dt;
+        m.y = midShelf.y - m.r;
+        if (m.x >= midShelf.x + midShelf.w) {
+          if (Math.abs(epB.startY - midShelf.y) > 18) {
+            m.falling = true;
+            m.vx *= 0.45;
+            m.vy = -40;
+            deathReason = "Lane B misaligned at middle pillar";
+          } else {
+            m.zone = "bridgeB";
+          }
+        }
+      } else if (m.zone === "bridgeB") {
+        const t = Math.max(0, Math.min(1, (m.x - epB.startX) / Math.max(1, epB.endX - epB.startX)));
+        m.vx = Math.max(60, Math.min(340, m.vx + Math.sin(epB.rad) * 300 * dt));
+        m.x += m.vx * dt;
+        m.y = epB.startY + (epB.endY - epB.startY) * t - m.r;
+        if (m.x >= epB.endX) {
+          const hitsRight = epB.endX >= rightShelf.x - 10 && epB.endX <= rightShelf.x + rightShelf.w;
+          if (!hitsRight || Math.abs(epB.endY - rightShelf.y) > 18) {
+            m.falling = true;
+            m.vy = -55;
+            deathReason = !hitsRight ? "Lane B length missed far ledge" : "Lane B height missed far ledge";
+          } else {
+            m.zone = "right";
+          }
+        }
+      } else if (m.zone === "right") {
+        m.x += Math.max(115, m.vx) * dt;
+        m.y = rightShelf.y - m.r;
+        if (m.x >= cupX) {
+          m.done = true;
+          stageSaved += 1;
+          totalSaved += 1;
+          if (totalSaved > best) {
+            best = totalSaved;
+            localStorage.setItem("crevasse_marble_best", String(best));
+          }
+          playChime();
+          spawnBurst(cupX, rightShelf.y - 16, "#ffe066", 14);
+          addFloat("SAVED!", cupX, rightShelf.y - 44, "#6ff0ff", 17);
+          updateHUD();
+        }
       }
     }
 
@@ -741,22 +773,24 @@
     }
   }
 
-  function drawBridge() {
-    const { startX, startY, endX, endY, rad } = getBridgeEndpoints();
+  function drawLaneBridge(idx) {
+    const { startX, startY, endX, endY, rad, len } = getLaneEndpoints(idx);
+    const fromShelf = idx === 0 ? leftShelf : midShelf;
+    const toShelf = idx === 0 ? midShelf : rightShelf;
+    const isActive = idx === activeLane;
 
-    // Tolerance hint dots at both junctions while adjusting
     if (state === STATE.ADJUST) {
-      const startOk = Math.abs(startY - leftShelf.y) <= 18;
-      const endOk = endX >= rightShelf.x - 10 && endX <= rightShelf.x + rightShelf.w && Math.abs(endY - rightShelf.y) <= 18;
+      const startOk = Math.abs(startY - fromShelf.y) <= 18;
+      const endOk = endX >= toShelf.x - 10 && endX <= toShelf.x + toShelf.w && Math.abs(endY - toShelf.y) <= 18;
 
       ctx.fillStyle = startOk ? "#4bffa5" : "#ff6b6b";
       ctx.beginPath();
-      ctx.arc(startX, startY, 6, 0, Math.PI * 2);
+      ctx.arc(startX, startY, isActive ? 7 : 5, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = endOk ? "#4bffa5" : "#ff6b6b";
       ctx.beginPath();
-      ctx.arc(endX, endY, 6, 0, Math.PI * 2);
+      ctx.arc(endX, endY, isActive ? 7 : 5, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -764,21 +798,30 @@
     ctx.translate(startX, startY);
     ctx.rotate(rad);
 
-    // Narrow aluminum-brass micrometer bridge
     const g = ctx.createLinearGradient(0, -5, 0, 5);
-    g.addColorStop(0, "#ffe08a");
-    g.addColorStop(0.5, "#ff9f1c");
-    g.addColorStop(1, "#b85012");
+    if (isActive) {
+      g.addColorStop(0, "#ffe89e");
+      g.addColorStop(0.5, "#ff9f1c");
+      g.addColorStop(1, "#b85012");
+    } else {
+      g.addColorStop(0, "#c8d9e8");
+      g.addColorStop(0.5, "#7c98b3");
+      g.addColorStop(1, "#3b536b");
+    }
     ctx.fillStyle = g;
-    ctx.fillRect(0, -4, bridge.len, 8);
+    ctx.fillRect(0, -4, len, 8);
 
-    // Vernier ticks
     ctx.fillStyle = "rgba(10, 22, 34, 0.65)";
-    for (let t = 10; t < bridge.len; t += 14) {
+    for (let t = 10; t < len; t += 14) {
       ctx.fillRect(t, -4, 1.5, t % 28 === 0 ? 5 : 3);
     }
 
     ctx.restore();
+  }
+
+  function drawBridge() {
+    drawLaneBridge(0);
+    drawLaneBridge(1);
   }
 
   function drawMarbles() {
@@ -902,6 +945,7 @@
     }
     drawSky();
     drawShelf(leftShelf, false);
+    drawShelf(midShelf, false);
     drawShelf(rightShelf, true);
     drawBridge();
     drawObstacles();

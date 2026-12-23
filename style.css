@@ -160,6 +160,33 @@ html, body {
   max-width: calc(100vw - 20px);
 }
 
+.lane-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  justify-content: center;
+}
+
+.lane-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(173, 224, 255, 0.28);
+  background: rgba(18, 44, 70, 0.9);
+  color: #b7def6;
+  font-family: "Consolas", monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lane-btn.active {
+  background: rgba(255, 190, 60, 0.22);
+  border-color: #ffbe3b;
+  color: #ffe08a;
+}
+
 .dial-module {
   display: flex;
   flex-direction: column;
@@ -483,7 +510,34 @@ kbd {
     gap: 8px;
     padding: 8px 10px;
   }
-  .dial-module {
+  .lane-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  justify-content: center;
+}
+
+.lane-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(173, 224, 255, 0.28);
+  background: rgba(18, 44, 70, 0.9);
+  color: #b7def6;
+  font-family: "Consolas", monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lane-btn.active {
+  background: rgba(255, 190, 60, 0.22);
+  border-color: #ffbe3b;
+  color: #ffe08a;
+}
+
+.dial-module {
     min-width: 140px;
     flex: 1 1 42%;
   }
