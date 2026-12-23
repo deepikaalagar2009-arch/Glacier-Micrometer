@@ -22,8 +22,9 @@
   const muteIcon = document.getElementById("muteIcon");
 
   const stageVal = document.getElementById("stageVal");
+  const livesVal = document.getElementById("livesVal");
+  const accVal = document.getElementById("accVal");
   const savedVal = document.getElementById("savedVal");
-  const bestVal = document.getElementById("bestVal");
   const altVal = document.getElementById("altVal");
   const statusText = document.getElementById("statusText");
 
@@ -109,6 +110,7 @@
   let state = STATE.MENU;
 
   let stage = 1;
+  let lives = 3;
   let totalSaved = 0;
   let best = Number(localStorage.getItem("crevasse_marble_best") || 0);
   let activeDial = "length";
@@ -292,6 +294,7 @@
 
   function startGame() {
     ensureAudio();
+    lives = 3;
     totalSaved = 0;
     particles = [];
     floats = [];
@@ -303,10 +306,24 @@
     setupStage(1);
   }
 
+  function computeAccuracy() {
+    const epA = getLaneEndpoints(0);
+    const epB = getLaneEndpoints(1);
+    const checks = [
+      Math.max(0, 1 - Math.abs(epA.startY - leftShelf.y) / 60),
+      Math.max(0, 1 - Math.abs(epA.endY - midShelf.y) / 60),
+      Math.max(0, 1 - Math.abs(epB.startY - midShelf.y) / 60),
+      Math.max(0, 1 - Math.abs(epB.endY - rightShelf.y) / 60),
+    ];
+    return Math.round((checks.reduce((a, b) => a + b, 0) / checks.length) * 100);
+  }
+
   function updateHUD() {
-    stageVal.textContent = String(stage);
-    savedVal.textContent = String(totalSaved);
-    bestVal.textContent = String(best);
+    const needed = stage >= 5 ? 4 : 3;
+    stageVal.textContent = `${stage}/5`;
+    if (livesVal) livesVal.textContent = "♥".repeat(Math.max(0, lives)) + "♡".repeat(Math.max(0, 3 - lives));
+    if (accVal) accVal.textContent = `${computeAccuracy()}%`;
+    savedVal.textContent = `${stageSaved}/${needed}`;
     altVal.textContent = `${(2400 + (stage - 1) * 120).toLocaleString()}m`;
   }
 
@@ -339,6 +356,7 @@
     if (lenDot) lenDot.classList.toggle("ok", lenOk);
     if (hgtDot) hgtDot.classList.toggle("ok", hgtOk);
     if (angDot) angDot.classList.toggle("ok", angOk);
+    if (accVal) accVal.textContent = `${computeAccuracy()}%`;
   }
 
   function setActiveDial(name) {
@@ -862,11 +880,23 @@
           }, 900);
         }
       } else {
-        state = STATE.GAMEOVER;
-        deathReasonEl.textContent = deathReason;
-        finalStageEl.textContent = String(stage);
-        finalSavedEl.textContent = String(totalSaved);
-        gameOverOverlay.classList.remove("hidden");
+        lives -= 1;
+        updateHUD();
+        if (lives > 0) {
+          state = STATE.ADJUST;
+          launchBtn.disabled = false;
+          marbles = [];
+          stageSaved = 0;
+          stageLost = 0;
+          addFloat(`${deathReason} · ${lives} LEFT`, W * 0.5, H * 0.28, "#ff9c8f", 18);
+          statusText.textContent = `RETRY · ${lives} ${lives === 1 ? "LIFE" : "LIVES"} LEFT`;
+        } else {
+          state = STATE.GAMEOVER;
+          deathReasonEl.textContent = deathReason;
+          finalStageEl.textContent = String(stage);
+          finalSavedEl.textContent = String(totalSaved);
+          gameOverOverlay.classList.remove("hidden");
+        }
       }
     }
   }
