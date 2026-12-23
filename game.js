@@ -10,6 +10,9 @@
   const startBtn = document.getElementById("startBtn");
   const retryBtn = document.getElementById("retryBtn");
   const launchBtn = document.getElementById("launchBtn");
+  const fineBtn = document.getElementById("fineBtn");
+  const fineText = document.getElementById("fineText");
+  const calBtn = document.getElementById("calBtn");
   const muteBtn = document.getElementById("muteBtn");
   const muteIcon = document.getElementById("muteIcon");
 
@@ -101,6 +104,18 @@
   let totalSaved = 0;
   let best = Number(localStorage.getItem("crevasse_marble_best") || 0);
   let activeDial = "length";
+  let fineMode = false;
+  let shiftHeld = false;
+  const keys = { left: false, right: false };
+
+  // Alpine engineer player on left ledge
+  const player = {
+    x: 90,
+    targetX: null,
+    vx: 0,
+    stride: 0,
+    facing: 1,
+  };
 
   // Bridge parameters controlled by screw-thimble dials
   const bridge = {
@@ -199,6 +214,10 @@
     bridge.heightOff = Math.round((Math.random() * 2 - 1) * 42);
     bridge.angleDeg = Math.round((Math.random() * 2 - 1) * 10);
 
+    player.x = leftShelf.x + leftShelf.w * 0.42;
+    player.targetX = null;
+    player.facing = 1;
+
     marbles = [];
     spawnQueue = 3;
     spawnTimer = 0;
@@ -255,18 +274,42 @@
     ensureAudio();
     setActiveDial(name);
 
+    const precision = (fineMode || shiftHeld) ? 0.25 : 1;
+    const amt = amount * precision;
+
     if (name === "length") {
-      bridge.len = Math.max(70, Math.min(480, bridge.len + amount * 6));
-      bridge.knurlLen += amount * 9;
+      bridge.len = Math.max(70, Math.min(480, bridge.len + amt * 6));
+      bridge.knurlLen += amt * 9;
     } else if (name === "height") {
-      bridge.heightOff = Math.max(-130, Math.min(130, bridge.heightOff - amount * 4));
-      bridge.knurlHgt += amount * 9;
+      bridge.heightOff = Math.max(-130, Math.min(130, bridge.heightOff - amt * 4));
+      bridge.knurlHgt += amt * 9;
     } else if (name === "angle") {
-      bridge.angleDeg = Math.max(-28, Math.min(28, bridge.angleDeg + amount * 1));
-      bridge.knurlAng += amount * 10;
+      bridge.angleDeg = Math.max(-28, Math.min(28, bridge.angleDeg + amt * 1));
+      bridge.knurlAng += amt * 10;
     }
     playTick();
     updateReadouts();
+  }
+
+  function toggleFineMode() {
+    fineMode = !fineMode;
+    updateFineUI();
+  }
+
+  function updateFineUI() {
+    const active = fineMode || shiftHeld;
+    fineBtn.classList.toggle("active", active);
+    fineText.textContent = active ? "FINE" : "COARSE";
+  }
+
+  function recalibrateBridge() {
+    if (state !== STATE.ADJUST) return;
+    ensureAudio();
+    bridge.heightOff = 0;
+    bridge.angleDeg = 0;
+    playTick();
+    updateReadouts();
+    addFloat("CALIBRATED", leftShelf.x + leftShelf.w, leftShelf.y - 34, "#4be3ff", 14);
   }
 
   function getBridgeEndpoints() {
@@ -353,13 +396,26 @@
   }
 
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Digit1") setActiveDial("length");
+    if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+      shiftHeld = true;
+      updateFineUI();
+    } else if (e.code === "KeyF" && !e.repeat) {
+      toggleFineMode();
+    } else if (e.code === "KeyC" && !e.repeat) {
+      recalibrateBridge();
+    } else if (e.code === "Digit1") setActiveDial("length");
     else if (e.code === "Digit2") setActiveDial("height");
     else if (e.code === "Digit3") setActiveDial("angle");
-    else if (e.code === "ArrowLeft" || e.code === "KeyA") {
+    else if (e.code === "KeyA") {
+      keys.left = true;
+      player.targetX = null;
+    } else if (e.code === "KeyD") {
+      keys.right = true;
+      player.targetX = null;
+    } else if (e.code === "ArrowLeft" || e.code === "KeyQ") {
       e.preventDefault();
       adjustDial(activeDial, -1);
-    } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+    } else if (e.code === "ArrowRight" || e.code === "KeyE") {
       e.preventDefault();
       adjustDial(activeDial, 1);
     } else if (e.code === "Space" || e.code === "Enter") {
@@ -369,6 +425,30 @@
     }
   });
 
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+      shiftHeld = false;
+      updateFineUI();
+    } else if (e.code === "KeyA") {
+      keys.left = false;
+    } else if (e.code === "KeyD") {
+      keys.right = false;
+    }
+  });
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (state !== STATE.ADJUST) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    // Click on left shelf to move the alpine engineer
+    if (mx >= leftShelf.x && mx <= leftShelf.x + leftShelf.w && my >= leftShelf.y - 90 && my <= H) {
+      player.targetX = Math.max(leftShelf.x + 18, Math.min(leftShelf.x + leftShelf.w - 24, mx));
+    }
+  });
+
+  fineBtn.addEventListener("click", toggleFineMode);
+  calBtn.addEventListener("click", recalibrateBridge);
   launchBtn.addEventListener("click", releaseMarbles);
   startBtn.addEventListener("click", startGame);
   retryBtn.addEventListener("click", startGame);
@@ -404,6 +484,30 @@
       f.y += f.vy * dt;
       f.life -= dt * 0.9;
       if (f.life <= 0) floats.splice(i, 1);
+    }
+
+    // Move alpine engineer on left shelf
+    if (state === STATE.ADJUST || state === STATE.ROLLING || state === STATE.CLEARED) {
+      const minX = leftShelf.x + 18;
+      const maxX = leftShelf.x + leftShelf.w - 24;
+      let moveDir = 0;
+      if (keys.left) moveDir -= 1;
+      if (keys.right) moveDir += 1;
+      if (moveDir !== 0) {
+        player.x = Math.max(minX, Math.min(maxX, player.x + moveDir * 140 * dt));
+        player.facing = moveDir;
+        player.stride += dt * 11;
+      } else if (player.targetX !== null) {
+        const dx = player.targetX - player.x;
+        if (Math.abs(dx) > 3) {
+          const dir = Math.sign(dx);
+          player.x = Math.max(minX, Math.min(maxX, player.x + dir * 140 * dt));
+          player.facing = dir;
+          player.stride += dt * 11;
+        } else {
+          player.targetX = null;
+        }
+      }
     }
 
     if (state !== STATE.ROLLING) return;
@@ -674,6 +778,53 @@
     ctx.globalAlpha = 1;
   }
 
+  function drawPlayer() {
+    if (state === STATE.MENU) return;
+    const px = player.x;
+    const py = leftShelf.y;
+    const bob = (keys.left || keys.right || player.targetX !== null) ? Math.abs(Math.sin(player.stride)) * 2.6 : Math.sin(time * 2.8) * 0.8;
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(player.facing, 1);
+
+    // Legs
+    const leg = (keys.left || keys.right || player.targetX !== null) ? Math.sin(player.stride) * 5 : 0;
+    ctx.strokeStyle = "#16293d";
+    ctx.lineWidth = 3.6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-2, -11 - bob);
+    ctx.lineTo(-3 + leg, -2);
+    ctx.moveTo(2, -11 - bob);
+    ctx.lineTo(3 - leg, -2);
+    ctx.stroke();
+
+    // Scarf
+    ctx.strokeStyle = "#ff5e3a";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-2, -22 - bob);
+    ctx.quadraticCurveTo(-11, -20 - bob + Math.sin(time * 6) * 3, -17, -17 - bob);
+    ctx.stroke();
+
+    // Parka
+    ctx.fillStyle = "#ff6b1a";
+    ctx.beginPath();
+    ctx.roundRect(-6.5, -24 - bob, 13, 14, 3.5);
+    ctx.fill();
+
+    // Helmet & visor
+    ctx.fillStyle = "#f2fbff";
+    ctx.beginPath();
+    ctx.arc(1, -29 - bob, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#6ff0ff";
+    ctx.fillRect(1.5, -31 - bob, 4.2, 2);
+
+    ctx.restore();
+  }
+
   function render() {
     ctx.save();
     if (shake > 0.2) {
@@ -683,6 +834,7 @@
     drawShelf(leftShelf, false);
     drawShelf(rightShelf, true);
     drawBridge();
+    drawPlayer();
     drawMarbles();
     drawSnowAndFX();
     ctx.restore();
