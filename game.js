@@ -79,6 +79,23 @@
     osc.stop(now + dur + 0.02);
   }
 
+  let musicTimer = null;
+  let musicStep = 0;
+  const musicNotes = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 349.23, 440.0, 523.25, 440.0, 349.23];
+
+  function startMusicLoop() {
+    if (musicTimer) return;
+    musicTimer = setInterval(() => {
+      if (muted || !audioCtx || state === STATE.MENU || state === STATE.GAMEOVER) return;
+      const freq = musicNotes[musicStep % musicNotes.length];
+      playTone(freq, 0.22, "triangle", 0.022);
+      if (musicStep % 4 === 0) {
+        playTone(freq * 0.5, 0.34, "sine", 0.026);
+      }
+      musicStep += 1;
+    }, 290);
+  }
+
   function playTick() {
     const now = performance.now();
     if (now - lastTick < 35) return;
@@ -294,6 +311,7 @@
 
   function startGame() {
     ensureAudio();
+    startMusicLoop();
     lives = 3;
     totalSaved = 0;
     particles = [];
