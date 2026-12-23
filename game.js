@@ -793,7 +793,9 @@
           }
         }
       } else if (m.zone === "mid") {
-        m.x += Math.max(115, m.vx) * dt;
+        // Slippery ice pillar: marbles gain extra slick slide speed
+        m.vx = Math.min(360, m.vx + 110 * dt);
+        m.x += Math.max(145, m.vx) * dt;
         m.y = midShelf.y - m.r;
         if (m.x >= midShelf.x + midShelf.w) {
           if (Math.abs(epB.startY - midShelf.y) > 18) {
@@ -979,6 +981,13 @@
     ctx.fillStyle = "rgba(10, 22, 34, 0.65)";
     for (let t = 10; t < len; t += 14) {
       ctx.fillRect(t, -4, 1.5, t % 28 === 0 ? 5 : 3);
+    }
+
+    // Unstable bridge section marker on higher stages
+    if (stage >= 3) {
+      const stressX = len * 0.5;
+      ctx.fillStyle = `rgba(255, 110, 90, ${0.45 + Math.sin(time * 10 + idx) * 0.3})`;
+      ctx.fillRect(stressX - 10, -5, 20, 10);
     }
 
     ctx.restore();
