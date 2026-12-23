@@ -10,40 +10,96 @@
   <div id="app">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Minimal Diegetic HUD -->
+    <!-- Top HUD -->
     <div id="hud" class="hud hidden">
       <div class="hud-left">
         <div class="stat-card">
-          <span class="stat-label">BRIDGES</span>
-          <span id="scoreVal" class="stat-value">0</span>
+          <span class="stat-label">STAGE</span>
+          <span id="stageVal" class="stat-value">1</span>
+        </div>
+        <div class="stat-card compact">
+          <span class="stat-label">SAVED</span>
+          <span id="savedVal" class="stat-value">0</span>
         </div>
         <div class="stat-card compact">
           <span class="stat-label">BEST</span>
           <span id="bestVal" class="stat-value">0</span>
         </div>
-        <div class="stat-card compact">
-          <span class="stat-label">ALT</span>
-          <span id="altVal" class="stat-value">2,400m</span>
-        </div>
       </div>
 
       <div class="hud-center">
-        <div id="micrometerBadge" class="micrometer-badge">
+        <div id="statusBadge" class="micrometer-badge">
           <span class="mm-dot"></span>
-          <span id="mmReadout">READY</span>
+          <span id="statusText">ADJUST THIMBLE DIALS</span>
         </div>
-        <div id="comboBadge" class="combo-badge hidden">x2</div>
       </div>
 
       <div class="hud-right">
-        <div id="windBadge" class="wind-badge" title="Alpine crosswind">
-          <span class="wind-arrow" id="windArrow">→</span>
-          <span id="windVal">0 kt</span>
+        <div class="wind-badge" title="Alpine altitude">
+          <span id="altVal">2,400m</span>
         </div>
         <button id="muteBtn" class="icon-btn" aria-label="Toggle sound" title="Toggle sound">
           <span id="muteIcon">🔊</span>
         </button>
       </div>
+    </div>
+
+    <!-- Bottom Screw-Thimble Micrometer Console -->
+    <div id="dialConsole" class="dial-console hidden">
+      <!-- Length Dial -->
+      <div class="dial-module active" data-dial="length">
+        <div class="dial-header">
+          <span class="dial-key">1</span>
+          <span class="dial-title">LENGTH</span>
+          <span id="lenVal" class="dial-readout">120.0 mm</span>
+        </div>
+        <div class="thimble-row">
+          <button class="nudge-btn" data-dial="length" data-dir="-1">−</button>
+          <div class="thimble-drum" data-dial="length" title="Drag or scroll to rotate thimble">
+            <div class="thimble-knurl" id="lenKnurl"></div>
+            <div class="thimble-center-line"></div>
+          </div>
+          <button class="nudge-btn" data-dial="length" data-dir="1">+</button>
+        </div>
+      </div>
+
+      <!-- Height Dial -->
+      <div class="dial-module" data-dial="height">
+        <div class="dial-header">
+          <span class="dial-key">2</span>
+          <span class="dial-title">HEIGHT</span>
+          <span id="hgtVal" class="dial-readout">0.0 mm</span>
+        </div>
+        <div class="thimble-row">
+          <button class="nudge-btn" data-dial="height" data-dir="-1">−</button>
+          <div class="thimble-drum" data-dial="height" title="Drag or scroll to rotate thimble">
+            <div class="thimble-knurl" id="hgtKnurl"></div>
+            <div class="thimble-center-line"></div>
+          </div>
+          <button class="nudge-btn" data-dial="height" data-dir="1">+</button>
+        </div>
+      </div>
+
+      <!-- Alignment Dial -->
+      <div class="dial-module" data-dial="angle">
+        <div class="dial-header">
+          <span class="dial-key">3</span>
+          <span class="dial-title">ALIGN</span>
+          <span id="angVal" class="dial-readout">0.0°</span>
+        </div>
+        <div class="thimble-row">
+          <button class="nudge-btn" data-dial="angle" data-dir="-1">−</button>
+          <div class="thimble-drum" data-dial="angle" title="Drag or scroll to rotate thimble">
+            <div class="thimble-knurl" id="angKnurl"></div>
+            <div class="thimble-center-line"></div>
+          </div>
+          <button class="nudge-btn" data-dial="angle" data-dir="1">+</button>
+        </div>
+      </div>
+
+      <button id="launchBtn" class="launch-btn">
+        RELEASE<br /><span>MARBLES</span>
+      </button>
     </div>
 
     <!-- Start Overlay -->
@@ -55,63 +111,35 @@
           <span>Micrometer Mayhem</span>
         </h1>
         <p class="subtitle">
-          Operate the <strong>micrometer mechanism</strong> to dial a narrow bridge span across each crevasse.<br />
-          Fine-tune in millimeters, then <strong>clamp the stabilizer</strong> for a rigid crossing.
+          Rotate the <strong>screw-thimble dials</strong> to set bridge <strong>length</strong>, <strong>height</strong>, and <strong>alignment</strong>.<br />
+          Launch the rolling marbles across the glacial crevasse!
         </p>
         <div class="controls-row">
-          <div class="control-pill"><kbd>HOLD SPACE</kbd> Dial Span</div>
-          <div class="control-pill"><kbd>←</kbd> <kbd>→</kbd> Fine-Tune</div>
-          <div class="control-pill"><kbd>TAP</kbd> Clamp / Flip</div>
+          <div class="control-pill"><kbd>DRAG / SCROLL</kbd> Rotate Thimble</div>
+          <div class="control-pill"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> + <kbd>←</kbd> <kbd>→</kbd> Adjust</div>
+          <div class="control-pill"><kbd>SPACE</kbd> Release Marbles</div>
         </div>
         <button id="startBtn" class="primary-btn">BEGIN ASCENT</button>
-      </div>
-    </div>
-
-    <!-- Bottom Micrometer Mechanism Console -->
-    <div id="microConsole" class="micro-console hidden">
-      <div class="micro-group">
-        <span class="micro-label">VERNIER SPAN</span>
-        <span id="consoleSpan" class="micro-val">0.0 mm</span>
-      </div>
-      <div class="micro-nudge">
-        <button id="nudgeMinus" class="nudge-btn" title="Decrease span">−1</button>
-        <button id="actionBtn" class="action-btn">HOLD TO DIAL</button>
-        <button id="nudgePlus" class="nudge-btn" title="Increase span">+1</button>
-      </div>
-      <div class="micro-group right">
-        <span class="micro-label">STABILITY</span>
-        <div class="stability-track">
-          <div id="stabilityBar" class="stability-bar"></div>
-        </div>
-        <span id="stabilityVal" class="micro-sub">READY</span>
       </div>
     </div>
 
     <!-- Game Over Overlay -->
     <div id="gameOverOverlay" class="overlay hidden">
       <div class="title-panel gameover-panel">
-        <div class="kicker danger">CREVASSE FALL</div>
-        <h2 class="gameover-title">Bridge Lost</h2>
-        <div id="deathReason" class="death-reason">Undershot the ledge</div>
+        <div class="kicker danger">CREVASSE LOSS</div>
+        <h2 class="gameover-title">Marbles Lost</h2>
+        <div id="deathReason" class="death-reason">Bridge misaligned</div>
         <div class="summary-grid">
           <div class="summary-item">
-            <span class="stat-label">BRIDGES</span>
-            <span id="finalScore" class="summary-val">0</span>
+            <span class="stat-label">STAGE</span>
+            <span id="finalStage" class="summary-val">1</span>
           </div>
           <div class="summary-item">
-            <span class="stat-label">BEST</span>
-            <span id="finalBest" class="summary-val">0</span>
-          </div>
-          <div class="summary-item">
-            <span class="stat-label">PERFECTS</span>
-            <span id="finalPerfects" class="summary-val">0</span>
-          </div>
-          <div class="summary-item">
-            <span class="stat-label">CORES</span>
-            <span id="finalCores" class="summary-val">0</span>
+            <span class="stat-label">MARBLES SAVED</span>
+            <span id="finalSaved" class="summary-val">0</span>
           </div>
         </div>
-        <button id="retryBtn" class="primary-btn">TRY AGAIN</button>
+        <button id="retryBtn" class="primary-btn">RETRY</button>
         <div class="retry-hint">Press <kbd>SPACE</kbd> or <kbd>ENTER</kbd></div>
       </div>
     </div>

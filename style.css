@@ -12,7 +12,7 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: #0b1929;
-  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   color: #f0f8ff;
 }
 
@@ -28,20 +28,19 @@ html, body {
   width: 100%;
   height: 100%;
   touch-action: none;
-  cursor: pointer;
 }
 
 .hidden {
   display: none !important;
 }
 
-/* HUD */
+/* Top HUD */
 .hud {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  padding: 16px 20px;
+  padding: 14px 18px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -52,43 +51,35 @@ html, body {
 .hud-left, .hud-right {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.hud-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .stat-card {
-  background: rgba(10, 26, 44, 0.62);
+  background: rgba(10, 26, 44, 0.65);
   border: 1px solid rgba(173, 224, 255, 0.25);
   backdrop-filter: blur(8px);
   border-radius: 10px;
-  padding: 6px 14px;
+  padding: 6px 12px;
   display: flex;
   flex-direction: column;
-  min-width: 78px;
+  min-width: 68px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
 .stat-card.compact {
-  min-width: 68px;
-  padding: 6px 11px;
+  min-width: 62px;
+  padding: 6px 10px;
 }
 
 .stat-label {
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 9px;
+  font-weight: 800;
   letter-spacing: 0.14em;
   color: #8cc9f0;
-  opacity: 0.9;
 }
 
 .stat-value {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -97,11 +88,11 @@ html, body {
 
 .stat-card.compact .stat-value {
   font-size: 16px;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .micrometer-badge {
-  background: rgba(8, 22, 38, 0.78);
+  background: rgba(8, 22, 38, 0.8);
   border: 1px solid rgba(255, 196, 77, 0.42);
   backdrop-filter: blur(8px);
   border-radius: 999px;
@@ -109,12 +100,11 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: "Consolas", "Courier New", monospace;
-  font-size: 13px;
+  font-family: "Consolas", monospace;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: #ffd97a;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
 }
 
 .mm-dot {
@@ -125,59 +115,196 @@ html, body {
   box-shadow: 0 0 10px #ffbe3b;
 }
 
-.combo-badge {
-  background: linear-gradient(135deg, #ff7a18, #ffbe3b);
-  color: #102030;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  padding: 2px 10px;
-  border-radius: 999px;
-  box-shadow: 0 0 16px rgba(255, 150, 40, 0.55);
-}
-
 .wind-badge {
-  background: rgba(10, 26, 44, 0.62);
+  background: rgba(10, 26, 44, 0.65);
   border: 1px solid rgba(173, 224, 255, 0.25);
   backdrop-filter: blur(8px);
   border-radius: 10px;
-  padding: 6px 12px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  padding: 7px 12px;
   font-size: 13px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   color: #cfeaff;
-}
-
-.wind-arrow {
-  display: inline-block;
-  font-size: 15px;
-  color: #7ee8ff;
-  transition: transform 0.25s ease;
 }
 
 .icon-btn {
   pointer-events: auto;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   border: 1px solid rgba(173, 224, 255, 0.28);
-  background: rgba(10, 26, 44, 0.68);
-  backdrop-filter: blur(8px);
+  background: rgba(10, 26, 44, 0.7);
   color: #e6f6ff;
-  font-size: 16px;
+  font-size: 15px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.12s ease, background 0.15s ease;
 }
 
-.icon-btn:hover {
-  background: rgba(25, 58, 92, 0.85);
+/* Screw-Thimble Console */
+.dial-console {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  padding: 12px 14px;
+  background: rgba(8, 22, 38, 0.88);
+  border: 1px solid rgba(255, 196, 77, 0.38);
+  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  z-index: 12;
+  max-width: calc(100vw - 20px);
+}
+
+.dial-module {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(173, 224, 255, 0.18);
+  min-width: 170px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dial-module.active {
+  border-color: rgba(255, 200, 70, 0.8);
+  background: rgba(255, 190, 60, 0.08);
+}
+
+.dial-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dial-key {
+  font-family: "Consolas", monospace;
+  font-size: 10px;
+  font-weight: 900;
+  color: #0b1b2b;
+  background: #8cc9f0;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.dial-module.active .dial-key {
+  background: #ffbe3b;
+}
+
+.dial-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #bfe4fa;
+}
+
+.dial-readout {
+  margin-left: auto;
+  font-family: "Consolas", monospace;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffd97a;
+  font-variant-numeric: tabular-nums;
+}
+
+.thimble-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nudge-btn {
+  width: 28px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid rgba(173, 224, 255, 0.3);
+  background: rgba(20, 48, 76, 0.92);
+  color: #e6f6ff;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nudge-btn:hover {
+  background: rgba(36, 80, 122, 0.95);
+}
+
+.thimble-drum {
+  position: relative;
+  flex: 1;
+  height: 30px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #1b2f44 0%, #5c768f 28%, #9cb5cc 50%, #4b657d 74%, #152638 100%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  overflow: hidden;
+  cursor: ew-resize;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.thimble-knurl {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(10, 22, 34, 0.55) 0px,
+    rgba(10, 22, 34, 0.55) 2px,
+    rgba(255, 255, 255, 0.16) 2px,
+    rgba(255, 255, 255, 0.16) 4px,
+    transparent 4px,
+    transparent 9px
+  );
+  background-position: 0px 0px;
+}
+
+.thimble-center-line {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: #ffbe3b;
+  box-shadow: 0 0 6px #ffbe3b;
+}
+
+.launch-btn {
+  padding: 0 18px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #ff7b1c, #ffbe3b);
+  color: #0b1b2b;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(255, 130, 30, 0.35);
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.launch-btn span {
+  font-size: 11px;
+}
+
+.launch-btn:hover {
   transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.launch-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
 }
 
 /* Overlays */
@@ -195,13 +322,13 @@ html, body {
 .title-panel {
   max-width: 520px;
   width: 100%;
-  background: rgba(8, 22, 38, 0.82);
+  background: rgba(8, 22, 38, 0.85);
   border: 1px solid rgba(160, 220, 255, 0.3);
   backdrop-filter: blur(14px);
   border-radius: 20px;
-  padding: 34px 30px;
+  padding: 32px 28px;
   text-align: center;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.52);
 }
 
 .kicker {
@@ -221,9 +348,7 @@ html, body {
   font-size: 38px;
   font-weight: 900;
   line-height: 1.08;
-  letter-spacing: -0.02em;
   color: #f4fbff;
-  text-shadow: 0 4px 20px rgba(80, 190, 255, 0.25);
   margin-bottom: 14px;
 }
 
@@ -232,7 +357,6 @@ html, body {
   font-size: 24px;
   font-weight: 800;
   color: #ffbe3b;
-  letter-spacing: 0.02em;
   margin-top: 4px;
 }
 
@@ -278,8 +402,8 @@ kbd {
 
 .primary-btn {
   width: 100%;
-  max-width: 260px;
-  padding: 14px 26px;
+  max-width: 240px;
+  padding: 13px 24px;
   border: none;
   border-radius: 12px;
   background: linear-gradient(135deg, #ff7b1c, #ffbe3b);
@@ -289,16 +413,6 @@ kbd {
   letter-spacing: 0.1em;
   cursor: pointer;
   box-shadow: 0 10px 28px rgba(255, 130, 30, 0.38);
-  transition: transform 0.12s ease, box-shadow 0.15s ease;
-}
-
-.primary-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 34px rgba(255, 130, 30, 0.5);
-}
-
-.primary-btn:active {
-  transform: translateY(0px);
 }
 
 .gameover-title {
@@ -333,7 +447,6 @@ kbd {
 .summary-val {
   font-size: 24px;
   font-weight: 900;
-  font-variant-numeric: tabular-nums;
   color: #f4fbff;
 }
 
@@ -343,161 +456,19 @@ kbd {
   color: #9ec8e6;
 }
 
-/* Bottom Micrometer Console */
-.micro-console {
-  position: fixed;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 18px;
-  background: rgba(8, 22, 38, 0.84);
-  border: 1px solid rgba(255, 196, 77, 0.38);
-  backdrop-filter: blur(10px);
-  border-radius: 14px;
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  z-index: 12;
-  max-width: calc(100vw - 24px);
-}
-
-.micro-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 96px;
-}
-
-.micro-group.right {
-  align-items: flex-end;
-  min-width: 112px;
-}
-
-.micro-label {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  color: #8cc9f0;
-}
-
-.micro-val {
-  font-family: "Consolas", "Courier New", monospace;
-  font-size: 18px;
-  font-weight: 800;
-  color: #ffd97a;
-  font-variant-numeric: tabular-nums;
-}
-
-.micro-sub {
-  font-family: "Consolas", monospace;
-  font-size: 10px;
-  font-weight: 700;
-  color: #bfeaff;
-}
-
-.micro-nudge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.nudge-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  border: 1px solid rgba(173, 224, 255, 0.32);
-  background: rgba(20, 48, 76, 0.9);
-  color: #e6f6ff;
-  font-family: "Consolas", monospace;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: transform 0.1s ease, background 0.12s ease;
-}
-
-.nudge-btn:hover {
-  background: rgba(34, 78, 120, 0.95);
-}
-
-.nudge-btn:active {
-  transform: scale(0.94);
-}
-
-.action-btn {
-  height: 34px;
-  padding: 0 16px;
-  border-radius: 8px;
-  border: none;
-  background: linear-gradient(135deg, #ff8c24, #ffc444);
-  color: #0b1b2b;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(255, 145, 35, 0.35);
-}
-
-.action-btn:active {
-  transform: scale(0.96);
-}
-
-.stability-track {
-  width: 108px;
-  height: 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-  border: 1px solid rgba(173, 224, 255, 0.22);
-}
-
-.stability-bar {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, #4be3ff, #ffe066);
-  transition: width 0.15s ease, background 0.15s ease;
-}
-
-@media (max-width: 600px) {
-  .micro-console {
-    gap: 10px;
-    padding: 8px 12px;
-    bottom: 10px;
+@media (max-width: 720px) {
+  .dial-console {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 10px;
   }
-  .micro-val {
-    font-size: 15px;
+  .dial-module {
+    min-width: 140px;
+    flex: 1 1 42%;
   }
-  .micro-group, .micro-group.right {
-    min-width: 74px;
-  }
-  .stability-track {
-    width: 72px;
-  }
-}
-
-@media (max-width: 600px) {
-  .hud {
-    padding: 10px 12px;
-  }
-  .stat-card {
-    padding: 4px 9px;
-    min-width: 58px;
-  }
-  .stat-value {
-    font-size: 18px;
-  }
-  .stat-card.compact .stat-value {
-    font-size: 14px;
-  }
-  .game-title {
-    font-size: 30px;
-  }
-  .game-title span {
-    font-size: 20px;
-  }
-  .micrometer-badge {
-    font-size: 11px;
-    padding: 4px 10px;
+  .launch-btn {
+    width: 100%;
+    padding: 10px;
   }
 }
